@@ -370,9 +370,12 @@ export async function handleWriteCommand(
       const [selector, ...filePaths] = args;
       if (!selector || filePaths.length === 0) throw new Error('Usage: browse upload <selector> <file1> [file2...]');
 
-      // Validate all files exist before upload
+      // Validate all files exist before upload, and that they are within safe directories.
+      // Without this, prompt injection via page content could instruct the agent to upload
+      // arbitrary files (SSH keys, credentials, etc.) to a malicious server.
       for (const fp of filePaths) {
         if (!fs.existsSync(fp)) throw new Error(`File not found: ${fp}`);
+        validateOutputPath(fp); // reuse path safety check — same safe dirs as screenshot output
       }
 
       const resolved = await bm.resolveRef(selector);
